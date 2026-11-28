@@ -69,17 +69,14 @@ public class MainActivity extends Activity {
     private static final int UI_INK = 0xFF222222;
     private volatile int gatewayPort = 8080;
     private volatile int modemPort = 443;
-    private volatile String modemProtocol = "https";
     private static final String PREFS_NAME = "gateway_settings";
     private static final String PREF_MODEM_IP = "modem_ip";
     private static final String PREF_MODEM_PORT = "modem_port";
-    private static final String PREF_MODEM_PROTOCOL = "modem_protocol";
     private static final String PREF_GATEWAY_PORT = "gateway_port";
     private static final String PREF_PROXY_IP = "proxy_ip";
     private volatile String modemHost = "192.168.1.1";
     private android.widget.EditText modemIpInput;
     private android.widget.EditText modemPortInput;
-    private android.widget.RadioGroup modemProtocolGroup;
     private android.widget.EditText cellularIpv6Input;
     private android.widget.EditText gatewayPortInput;
     private android.widget.EditText proxyIpInput;
@@ -135,7 +132,6 @@ public class MainActivity extends Activity {
         android.content.SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         modemHost = prefs.getString(PREF_MODEM_IP, "192.168.1.1");
         modemPort = prefs.getInt(PREF_MODEM_PORT, 443);
-        modemProtocol = prefs.getString(PREF_MODEM_PROTOCOL, "https");
         gatewayPort = prefs.getInt(PREF_GATEWAY_PORT, 8080);
         // Bounded worker pool: prevent unbounded thread creation from inbound clients.
         // CallerRunsPolicy applies back-pressure to the accept loop when the queue is full.
@@ -222,37 +218,10 @@ public class MainActivity extends Activity {
         actions.addView(stopButton, stopLp);
         statusCard.addView(actions);
 
-        // Connection settings: modem IP, protocol, modem port, Cellular IPv6 and Gateway port.
+        // Connection settings: modem IP, arbitrary TCP destination port, Cellular IPv6 and Gateway port.
         LinearLayout configCard = panelCard(root, "CẤU HÌNH KẾT NỐI", panel, ink);
         modemIpInput = createConfigInput(modemHost, "Ví dụ: 192.168.1.1", android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        modemProtocolGroup = new android.widget.RadioGroup(this);
-        modemProtocolGroup.setOrientation(android.widget.RadioGroup.HORIZONTAL);
-        android.widget.RadioButton httpsRadio = new android.widget.RadioButton(this);
-        httpsRadio.setId(View.generateViewId());
-        httpsRadio.setText("HTTPS");
-        httpsRadio.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13);
-        android.widget.RadioButton telnetRadio = new android.widget.RadioButton(this);
-        telnetRadio.setId(View.generateViewId());
-        telnetRadio.setText("TELNET");
-        telnetRadio.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13);
-        modemProtocolGroup.addView(httpsRadio);
-        modemProtocolGroup.addView(telnetRadio);
-        httpsRadio.setChecked(!"telnet".equalsIgnoreCase(modemProtocol));
-        telnetRadio.setChecked("telnet".equalsIgnoreCase(modemProtocol));
-        modemPortInput = createConfigInput(String.valueOf(modemPort), "443", android.text.InputType.TYPE_CLASS_NUMBER);
-        modemProtocolGroup.setOnCheckedChangeListener((group, checkedId) -> {
-            boolean telnet = checkedId == telnetRadio.getId();
-            modemProtocol = telnet ? "telnet" : "https";
-            if (modemPortInput != null) {
-                String current = modemPortInput.getText().toString().trim();
-                if ("443".equals(current) || "23".equals(current) || current.isEmpty()) {
-                    modemPortInput.setText(telnet ? "23" : "443");
-                }
-                modemPortInput.setHint(telnet ? "23" : "443");
-            }
-            refreshAccessLinkText();
-            refreshDetails();
-        });
+        modemPortInput = createConfigInput(String.valueOf(modemPort), "PORT TCP đích (ví dụ 80, 443, 23, 22)", android.text.InputType.TYPE_CLASS_NUMBER);
         cellularIpv6Input = createConfigInput("Chưa có IPv6", "IPv6 Cellular tự động hiển thị", android.text.InputType.TYPE_CLASS_TEXT);
         cellularIpv6Input.setFocusable(false);
         cellularIpv6Input.setFocusableInTouchMode(false);
@@ -262,15 +231,9 @@ public class MainActivity extends Activity {
         cellularIpv6Input.setBackground(makeBorderBackground(0xFFEAEAEA, line, 1, 4));
         gatewayPortInput = createConfigInput(String.valueOf(gatewayPort), "8080", android.text.InputType.TYPE_CLASS_NUMBER);
         addConfigRow(configCard, "1. IP MODEM", modemIpInput);
-        TextView protocolLabel = makeText("2. PHƯƠNG THỨC QUẢN TRỊ MODEM", 12, UI_INK);
-        protocolLabel.setTypeface(null, android.graphics.Typeface.BOLD);
-        LinearLayout.LayoutParams protocolLabelLp = new LinearLayout.LayoutParams(-1, -2);
-        protocolLabelLp.topMargin = dp(7);
-        configCard.addView(protocolLabel, protocolLabelLp);
-        configCard.addView(modemProtocolGroup, new LinearLayout.LayoutParams(-1, dp(42)));
-        addConfigRow(configCard, "3. PORT MODEM", modemPortInput);
-        addConfigRow(configCard, "4. IPv6 ANDROID A", cellularIpv6Input);
-        addConfigRow(configCard, "5. PORT TCP TUNNEL IPv6", gatewayPortInput);
+        addConfigRow(configCard, "2. PORT TCP ĐÍCH (80 / 443 / 23 / 22 / ...)", modemPortInput);
+        addConfigRow(configCard, "3. IPv6 ANDROID A", cellularIpv6Input);
+        addConfigRow(configCard, "4. PORT TCP TUNNEL IPv6", gatewayPortInput);
         Button saveButton = new Button(this);
         saveButton.setText("▣  LƯU CẤU HÌNH");
         saveButton.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 12);
@@ -421,7 +384,7 @@ public class MainActivity extends Activity {
         logActionsLp.topMargin = dp(8);
         logCard.addView(logActions, logActionsLp);
 
-        TextView warning = makeText("LƯU Ý: Android A chuyển tiếp TCP nguyên bản. HTTPS dùng trình duyệt; Telnet dùng ứng dụng Telnet client trên Android B.", 11, muted);
+        TextView warning = makeText("LƯU Ý: Android A chuyển tiếp TCP nguyên bản, không phân biệt HTTP, HTTPS, Telnet, SSH hoặc dịch vụ TCP khác. Thiết bị phía B cần ứng dụng client phù hợp với dịch vụ đích.", 11, muted);
         warning.setPadding(dp(10), dp(8), dp(10), dp(8));
         warning.setBackground(makeBorderBackground(0xFFF7F7F7, line, 1, 4));
         LinearLayout.LayoutParams warningLp = new LinearLayout.LayoutParams(-1, -2);
@@ -537,11 +500,10 @@ public class MainActivity extends Activity {
         getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
                 .putString(PREF_MODEM_IP, modemHost)
                 .putInt(PREF_MODEM_PORT, modemPort)
-                .putString(PREF_MODEM_PROTOCOL, modemProtocol)
-                .putInt(PREF_GATEWAY_PORT, gatewayPort).apply();
+                                .putInt(PREF_GATEWAY_PORT, gatewayPort).apply();
         if (modemIpInput != null) modemIpInput.setError(null);
         refreshDetails();
-        log("CONFIG", "Đã lưu modem " + modemProtocol.toUpperCase(Locale.ROOT) + " " + modemHost + ":" + modemPort + " ; Gateway IPv6 :" + gatewayPort);
+        log("CONFIG", "Đã lưu TCP đích " + modemHost + ":" + modemPort + " ; Gateway IPv6 :" + gatewayPort);
         return true;
     }
 
@@ -559,7 +521,7 @@ public class MainActivity extends Activity {
         getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putString(PREF_MODEM_IP, modemHost).apply();
         if (modemIpInput != null) modemIpInput.setError(null);
         refreshDetails();
-        log("MODEM_CONFIG", "Đã lưu IP modem " + modemHost + ":" + modemPort + " (" + modemProtocol.toUpperCase(Locale.ROOT) + ")");
+        log("MODEM_CONFIG", "Đã lưu IP modem " + modemHost + ":" + modemPort);
         return true;
     }
 
@@ -582,7 +544,7 @@ public class MainActivity extends Activity {
 
     private void startNetworks() {
         if (!applyModemIpFromInput()) return;
-        log("START", "Người dùng nhấn KHỞI ĐỘNG GATEWAY; modem=" + modemProtocol.toUpperCase(Locale.ROOT) + " " + modemHost + ":" + modemPort);
+        log("START", "Người dùng nhấn KHỞI ĐỘNG GATEWAY; TCP modem=" + modemHost + ":" + modemPort);
 
         try {
             Intent serviceIntent = new Intent(this, GatewayService.class);
@@ -912,79 +874,23 @@ public class MainActivity extends Activity {
     }
 
     private String testModemOverWifi() {
-        log("MODEM", "Bắt đầu thử kết nối HTTPS tới " + modemHost + ":" + modemPort);
+        log("MODEM", "Bắt đầu kiểm tra TCP tới " + modemHost + ":" + modemPort);
         Network wifi = wifiNetwork;
         if (wifi == null) return "ERROR: Chưa phát hiện Wi-Fi. Hãy kết nối Wi-Fi modem.\n";
-        Socket raw = null;
-        SSLSocket tls = null;
+        Socket socket = null;
         try {
-            // SocketFactory from this Network ensures this outbound socket uses Wi-Fi,
-            // independently of the phone's default network.
-            raw = wifi.getSocketFactory().createSocket();
-            raw.connect(new InetSocketAddress(modemHost, modemPort), 5000);
-            // Chỉ dùng SSL bỏ qua chứng chỉ cho kết nối modem nội bộ này.
-            // Socket TCP ban đầu vẫn được tạo từ wifi.getSocketFactory(), vì vậy
-            // lưu lượng đi qua Wi-Fi; không thay đổi cấu hình mạng toàn ứng dụng.
-            tls = (SSLSocket) createModemOnlySslSocketFactory()
-                    .createSocket(raw, modemHost, modemPort, true);
-            tls.setSoTimeout(5000);
-            log("MODEM", "TCP tới modem thành công; bắt đầu TLS handshake (bỏ qua chứng chỉ riêng modem)");
-            tls.startHandshake();
-            log("MODEM", "TLS handshake thành công với modem (certificate verification skipped for modem only)");
-            OutputStream out = tls.getOutputStream();
-            out.write(("GET / HTTP/1.1\r\nHost: " + modemHost +
-                    "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
-            out.flush();
-            BufferedReader reader = new BufferedReader(new InputStreamReader(
-                    tls.getInputStream(), StandardCharsets.UTF_8));
-            String first = reader.readLine();
-            return "OK: Wi-Fi đã kết nối được HTTPS modem.\n" +
-                    "Modem response: " + first + "\n";
-        } catch (javax.net.ssl.SSLHandshakeException e) {
-            logException("MODEM_TLS", e);
-            return "ERROR: Không hoàn tất được TLS với modem: " + e.getMessage() + "\n";
+            socket = wifi.getSocketFactory().createSocket();
+            socket.connect(new InetSocketAddress(modemHost, modemPort), 5000);
+            log("MODEM", "Kết nối TCP thành công tới " + modemHost + ":" + modemPort);
+            return "OK: Đã kết nối TCP tới modem " + modemHost + ":" + modemPort + "\n" +
+                    "Đây là kiểm tra TCP thuần; không phân tích HTTP, HTTPS, Telnet hay SSH.\n";
         } catch (Exception e) {
-            logException("MODEM_TEST", e);
-            return "ERROR: Không kết nối được modem qua Wi-Fi: " +
+            logException("MODEM_TCP_TEST", e);
+            return "ERROR: Không kết nối được TCP modem: " +
                     e.getClass().getSimpleName() + " - " + e.getMessage() + "\n";
         } finally {
-            try { if (tls != null) tls.close(); else if (raw != null) raw.close(); } catch (Exception ignored) {}
+            try { if (socket != null) socket.close(); } catch (Exception ignored) {}
         }
-    }
-
-    /**
-     * Trust manager riêng cho HTTPS modem nội bộ.
-     * Không dùng factory này cho API Internet hoặc host khác.
-     */
-    private SSLSocketFactory createModemOnlySslSocketFactory() throws Exception {
-        if (!isPrivateIpv4(modemHost) || modemPort < 1 || modemPort > 65535) {
-            throw new IllegalStateException("Chỉ cho phép bỏ qua chứng chỉ với IP modem IPv4 nội bộ và cổng hợp lệ");
-        }
-        X509TrustManager modemOnlyTrustManager = new X509TrustManager() {
-            @Override public void checkClientTrusted(X509Certificate[] chain, String authType) { }
-            @Override public void checkServerTrusted(X509Certificate[] chain, String authType) { }
-            @Override public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
-        };
-        SSLContext context = SSLContext.getInstance("TLS");
-        context.init(null, new TrustManager[]{modemOnlyTrustManager}, new SecureRandom());
-        return context.getSocketFactory();
-    }
-
-    private String buildProxyLink() {
-        String proxy = proxyIpInput == null
-                ? getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(PREF_PROXY_IP, "").trim()
-                : proxyIpInput.getText().toString().trim();
-        if (proxy.isEmpty() || cellularIpv6 == null) return "";
-        String host = cellularIpv6.getHostAddress();
-        int zone = host.indexOf('%');
-        if (zone >= 0) host = host.substring(0, zone);
-        return "http://" + proxy + ":3000/control?ipv6=" + Uri.encode(host) + "&port=" + gatewayPort + "&targetPort=" + modemPort;
-    }
-
-    private void refreshProxyLink() {
-        if (proxyLinkView == null) return;
-        String link = buildProxyLink();
-        proxyLinkView.setText(link.isEmpty() ? "Nhập IP Proxy và khởi động Gateway để tạo link" : link);
     }
 
     private void copyProxyLink() {
@@ -1010,21 +916,17 @@ public class MainActivity extends Activity {
         String host = ip.getHostAddress();
         int zone = host.indexOf('%');
         if (zone >= 0) host = host.substring(0, zone);
-        String url = "telnet".equalsIgnoreCase(modemProtocol)
-                ? "telnet [" + host + "] " + gatewayPort
-                : "https://[" + host + "]:" + gatewayPort + "/";
+        String url = "TCP [" + host + "]:" + gatewayPort + "  (modem port " + modemPort + ")";
         android.content.ClipboardManager cb = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         cb.setPrimaryClip(android.content.ClipData.newPlainText("Gateway access", url));
-        log("COPY_LINK", "Đã sao chép lệnh truy cập TCP Tunnel (" + modemProtocol.toUpperCase(Locale.ROOT) + ")");
+        log("COPY_LINK", "Đã sao chép địa chỉ TCP Tunnel");
         android.widget.Toast.makeText(this, "Đã sao chép toàn bộ link", android.widget.Toast.LENGTH_SHORT).show();
     }
 
     private void refreshAccessLinkText() {
         if (accessLinkView == null) return;
         String host = cellularIpv6 == null ? "IPv6 ANDROID A" : cellularIpv6.getHostAddress();
-        String value = "telnet".equalsIgnoreCase(modemProtocol)
-                ? "telnet [" + host + "] " + gatewayPort
-                : "https://[" + host + "]:" + gatewayPort + "/";
+        String value = "TCP [" + host + "]:" + gatewayPort + "  →  " + modemHost + ":" + modemPort;
         accessLinkView.setText(value);
     }
 
@@ -1039,7 +941,6 @@ public class MainActivity extends Activity {
             refreshAccessLinkText();
             refreshProxyLink();
             b.append("Wi-Fi: ").append(wifiNetwork == null ? "Chưa phát hiện" : "Đã phát hiện").append("\n");
-            b.append("Phương thức: ").append(modemProtocol.toUpperCase(Locale.ROOT)).append("\n");
             b.append("Modem đích: ").append(modemHost).append(":").append(modemPort).append(" (qua Wi-Fi)\n");
             b.append("TCP Tunnel: ").append(running ? "Đang chạy" : "Chưa chạy").append(" :").append(gatewayPort).append("\n");
             b.append("Xác thực: Tắt Token (truy cập trực tiếp)");
