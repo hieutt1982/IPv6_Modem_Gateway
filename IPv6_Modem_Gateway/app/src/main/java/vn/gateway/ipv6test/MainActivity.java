@@ -893,6 +893,57 @@ public class MainActivity extends Activity {
         }
     }
 
+    /**
+     * Tạo URL đăng ký cặp Android A trên Proxy TCP Tunnel.
+     * Proxy dùng HTTP control port 3000; targetPort là cổng TCP modem,
+     * gatewayPort là cổng listener IPv6 trên Android A.
+     */
+    private String buildProxyLink() {
+        String proxyHost = proxyIpInput == null ? "" : proxyIpInput.getText().toString().trim();
+        if (proxyHost.isEmpty() || cellularIpv6 == null) return "";
+
+        // Chấp nhận người dùng nhập hostname/IP có hoặc không có scheme.
+        proxyHost = proxyHost.replaceFirst("(?i)^https?://", "");
+        int slash = proxyHost.indexOf('/');
+        if (slash >= 0) proxyHost = proxyHost.substring(0, slash);
+        if (proxyHost.isEmpty()) return "";
+
+        // Proxy JS hiện tại lắng nghe HTTP control mặc định ở cổng 3000.
+        // Nếu người dùng đã nhập port thì giữ nguyên.
+        boolean hasPort = false;
+        if (proxyHost.startsWith("[")) {
+            int close = proxyHost.indexOf(']');
+            hasPort = close >= 0 && close + 1 < proxyHost.length()
+                    && proxyHost.charAt(close + 1) == ':';
+        } else {
+            int firstColon = proxyHost.indexOf(':');
+            int lastColon = proxyHost.lastIndexOf(':');
+            hasPort = firstColon >= 0 && firstColon == lastColon;
+        }
+        if (!hasPort) proxyHost += ":3000";
+
+        String ipv6 = cellularIpv6.getHostAddress();
+        int zone = ipv6.indexOf('%');
+        if (zone >= 0) ipv6 = ipv6.substring(0, zone);
+
+        return "http://" + proxyHost + "/control?ipv6=" + Uri.encode(ipv6)
+                + "&port=" + gatewayPort + "&targetPort=" + modemPort;
+    }
+
+    /** Cập nhật link Proxy đang hiển thị mỗi khi cấu hình hoặc IPv6 thay đổi. */
+    private void refreshProxyLink() {
+        if (proxyLinkView == null) return;
+        String link = buildProxyLink();
+        if (link.isEmpty()) {
+            String proxyHost = proxyIpInput == null ? "" : proxyIpInput.getText().toString().trim();
+            proxyLinkView.setText(proxyHost.isEmpty()
+                    ? "Nhập IP Proxy để tạo link"
+                    : "Đang chờ IPv6 Cellular...");
+        } else {
+            proxyLinkView.setText(link);
+        }
+    }
+
     private void copyProxyLink() {
         String link = buildProxyLink();
         if (link.isEmpty()) {
