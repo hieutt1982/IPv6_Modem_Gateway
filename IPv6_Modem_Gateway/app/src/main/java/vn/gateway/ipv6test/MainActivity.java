@@ -166,53 +166,97 @@ public class MainActivity extends Activity {
     }
 
     private void buildUi() {
-        final int ink = 0xFF171717;
-        final int muted = 0xFF555555;
-        final int line = 0xFF777777;
-        final int panel = 0xFFEAEAEA;
-        final int green = 0xFF187A32;
+        final int ink = 0xFF17263D;
+        final int muted = 0xFF505B68;
+        final int line = 0xFF9AA1A9;
+        final int panel = 0xFFE8EAED;
+        final int blue = 0xFF1455A0;
+        final int green = 0xFF16813A;
 
         ScrollView page = new ScrollView(this);
         pageScroll = page;
         page.setFillViewport(true);
         page.setDescendantFocusability(ViewGroup.FOCUS_BEFORE_DESCENDANTS);
         page.setFocusableInTouchMode(true);
-        page.setBackgroundColor(0xFFF0F0F0);
+        page.setBackgroundColor(0xFFF4F5F6);
+
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(8), dp(8), dp(8), dp(12));
         page.addView(root);
 
-        // Header: classic grayscale, compact and clearly bordered.
+        // Header: classic VNPT-style wordmark, app title, version and author.
         LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.VERTICAL);
-        header.setGravity(Gravity.CENTER);
-        header.setPadding(dp(12), dp(9), dp(12), dp(9));
-        header.setBackground(makeBorderBackground(0xFFF7F7F7, ink, 1, 5));
-        TextView title = makeText("IPv6 MODEM GATEWAY", 18, ink);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(10), dp(9), dp(10), dp(9));
+        header.setBackground(makeBorderBackground(0xFFFFFFFF, line, 1, 7));
+
+        TextView brand = makeText("VNPT", 23, blue);
+        brand.setTypeface(null, android.graphics.Typeface.BOLD);
+        brand.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams brandLp = new LinearLayout.LayoutParams(dp(76), dp(58));
+        header.addView(brand, brandLp);
+
+        View brandDivider = new View(this);
+        brandDivider.setBackgroundColor(blue);
+        LinearLayout.LayoutParams dividerLp = new LinearLayout.LayoutParams(dp(2), dp(54));
+        dividerLp.leftMargin = dp(7);
+        dividerLp.rightMargin = dp(10);
+        header.addView(brandDivider, dividerLp);
+
+        LinearLayout headerInfo = new LinearLayout(this);
+        headerInfo.setOrientation(LinearLayout.VERTICAL);
+        headerInfo.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout headerTitleRow = new LinearLayout(this);
+        headerTitleRow.setOrientation(LinearLayout.HORIZONTAL);
+        headerTitleRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = makeText("IPv6 MODEM GATEWAY", 17, ink);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
-        title.setGravity(Gravity.CENTER);
-        header.addView(title);
-        TextView subtitle = makeText("TCP TUNNEL  •  TRUY CẬP MODEM QUA IPv6", 10, muted);
-        subtitle.setGravity(Gravity.CENTER);
-        header.addView(subtitle);
+        headerTitleRow.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView version = makeText("v4.1", 11, 0xFFFFFFFF);
+        version.setTypeface(null, android.graphics.Typeface.BOLD);
+        version.setGravity(Gravity.CENTER);
+        version.setPadding(dp(8), dp(4), dp(8), dp(4));
+        version.setBackground(makeBorderBackground(blue, blue, 1, 6));
+        headerTitleRow.addView(version);
+        headerInfo.addView(headerTitleRow, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView subtitle = makeText("TCP TUNNEL  ·  TRUY CẬP MODEM QUA IPv6", 9, muted);
+        subtitle.setTypeface(null, android.graphics.Typeface.BOLD);
+        LinearLayout.LayoutParams subtitleLp = new LinearLayout.LayoutParams(-1, -2);
+        subtitleLp.topMargin = dp(2);
+        headerInfo.addView(subtitle, subtitleLp);
+
+        TextView author = makeText("●  Trần Trung Hiếu", 11, blue);
+        author.setTypeface(null, android.graphics.Typeface.BOLD);
+        author.setGravity(Gravity.CENTER);
+        author.setPadding(dp(8), dp(3), dp(8), dp(3));
+        author.setBackground(makeBorderBackground(0xFFF4F7FB, 0xFF9BB5D5, 1, 12));
+        LinearLayout.LayoutParams authorLp = new LinearLayout.LayoutParams(-2, -2);
+        authorLp.topMargin = dp(4);
+        headerInfo.addView(author, authorLp);
+        header.addView(headerInfo, new LinearLayout.LayoutParams(0, -2, 1f));
         root.addView(header);
 
-        // Gateway status and actions.
+        // Gateway status and action controls.
         LinearLayout statusCard = panelCard(root, "TRẠNG THÁI GATEWAY", panel, ink);
         status = makeText("●  ĐANG DỪNG", 14, green);
         status.setTypeface(null, android.graphics.Typeface.BOLD);
         status.setGravity(Gravity.CENTER_VERTICAL);
         status.setPadding(dp(8), dp(5), dp(8), dp(5));
         statusCard.addView(status);
+
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         startButton = new Button(this);
         startButton.setText("▶  KHỞI ĐỘNG GATEWAY");
         startButton.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 12);
-        startButton.setTextColor(ink);
+        startButton.setTextColor(0xFFFFFFFF);
+        if (Build.VERSION.SDK_INT >= 21) startButton.setBackgroundTintList(android.content.res.ColorStateList.valueOf(blue));
         startButton.setOnClickListener(v -> fetchGasProxyIpThenStart());
         actions.addView(startButton, new LinearLayout.LayoutParams(0, dp(48), 1));
+
         stopButton = new Button(this);
         stopButton.setText("■  DỪNG");
         stopButton.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 12);
@@ -223,7 +267,7 @@ public class MainActivity extends Activity {
         actions.addView(stopButton, stopLp);
         statusCard.addView(actions);
 
-        // Connection settings: modem IP, protocol, modem port, Cellular IPv6 and Gateway port.
+        // Connection settings. Existing input listeners and protocol behavior are retained.
         LinearLayout configCard = panelCard(root, "CẤU HÌNH KẾT NỐI", panel, ink);
         modemIpInput = createConfigInput(modemHost, "Ví dụ: 192.168.1.1", android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         modemProtocolGroup = new android.widget.RadioGroup(this);
@@ -244,6 +288,12 @@ public class MainActivity extends Activity {
         sshRadio.setId(View.generateViewId());
         sshRadio.setText("SSH");
         sshRadio.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13);
+        if (Build.VERSION.SDK_INT >= 21) {
+            httpsRadio.setButtonTintList(android.content.res.ColorStateList.valueOf(blue));
+            httpRadio.setButtonTintList(android.content.res.ColorStateList.valueOf(blue));
+            telnetRadio.setButtonTintList(android.content.res.ColorStateList.valueOf(blue));
+            sshRadio.setButtonTintList(android.content.res.ColorStateList.valueOf(blue));
+        }
         modemProtocolGroup.addView(httpsRadio);
         modemProtocolGroup.addView(httpRadio);
         modemProtocolGroup.addView(telnetRadio);
@@ -274,7 +324,7 @@ public class MainActivity extends Activity {
         cellularIpv6Input.setClickable(false);
         cellularIpv6Input.setLongClickable(true);
         cellularIpv6Input.setTextIsSelectable(true);
-        cellularIpv6Input.setBackground(makeBorderBackground(0xFFEAEAEA, line, 1, 4));
+        cellularIpv6Input.setBackground(makeBorderBackground(0xFFE8EAED, line, 1, 5));
         gatewayPortInput = createConfigInput(String.valueOf(gatewayPort), "8080", android.text.InputType.TYPE_CLASS_NUMBER);
         addConfigRow(configCard, "1. IP MODEM", modemIpInput);
         TextView protocolLabel = makeText("2. PHƯƠNG THỨC QUẢN TRỊ MODEM", 12, UI_INK);
@@ -286,33 +336,24 @@ public class MainActivity extends Activity {
         addConfigRow(configCard, "3. PORT MODEM", modemPortInput);
         addConfigRow(configCard, "4. IPv6 ANDROID A", cellularIpv6Input);
         addConfigRow(configCard, "5. PORT TCP TUNNEL IPv6", gatewayPortInput);
-        Button saveButton = new Button(this);
-        saveButton.setText("▣  LƯU CẤU HÌNH");
-        saveButton.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 12);
-        saveButton.setOnClickListener(v -> {
-            if (applyConnectionSettingsFromInputs())
-                android.widget.Toast.makeText(this, "Đã lưu cấu hình kết nối", android.widget.Toast.LENGTH_SHORT).show();
-        });
-        LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(-1, dp(46));
-        saveLp.topMargin = dp(8);
-        configCard.addView(saveButton, saveLp);
+        // The former Save button is intentionally omitted per the approved mockup.
+        // startNetworks() still applies and validates the current fields before starting.
 
-        // Requested full-width stacked panels: connection info ABOVE access link.
-        // This makes both sections wider and easier to read on a phone screen.
-        LinearLayout infoCard = panelCard(root, "THÔNG TIN KẾT NỐI", panel, ink);
+        // Keep the details model populated for existing status refresh logic, but hide its old card.
         details = makeText("Đang đọc thông tin mạng...", 12, ink);
-        details.setPadding(dp(12), dp(12), dp(12), dp(12));
-        details.setMinHeight(dp(112));
-        details.setBackground(makeBorderBackground(0xFFFFFFFF, line, 1, 4));
-        details.setTextIsSelectable(true);
-        infoCard.addView(details, new LinearLayout.LayoutParams(-1, -2));
 
-        LinearLayout accessCard = panelCard(root, "ĐỊA CHỈ TRUY CẬP MODEM TỪ ANDROID B", panel, ink);
-        accessLinkView = makeText("", 14, ink);
+        // One combined support URL card: direct IPv6 link first, followed by proxy fields.
+        LinearLayout supportCard = panelCard(root, "↗  URL gửi cho Người Hỗ Trợ", panel, blue);
+        accessLinkView = makeText("", 13, ink);
         accessLinkView.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
         accessLinkView.setGravity(Gravity.CENTER);
-        accessLinkView.setPadding(dp(8), dp(14), dp(8), dp(14));
-        accessLinkView.setBackground(makeBorderBackground(0xFFFFFFFF, line, 1, 4));
+        accessLinkView.setPadding(dp(8), dp(12), dp(8), dp(12));
+        accessLinkView.setBackground(makeBorderBackground(0xFFFFFFFF, line, 1, 5));
+        TextView directLabel = makeText("LINK TRUY CẬP TRỰC TIẾP IPv6", 12, ink);
+        directLabel.setTypeface(null, android.graphics.Typeface.BOLD);
+        LinearLayout.LayoutParams directLabelLp = new LinearLayout.LayoutParams(-1, -2);
+        directLabelLp.topMargin = dp(8);
+        supportCard.addView(directLabel, directLabelLp);
         LinearLayout directLinkRow = new LinearLayout(this);
         directLinkRow.setOrientation(LinearLayout.HORIZONTAL);
         directLinkRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -321,39 +362,28 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams directIconLp = new LinearLayout.LayoutParams(dp(48), dp(48));
         directIconLp.leftMargin = dp(7);
         directLinkRow.addView(copyDirectIcon, directIconLp);
-        accessCard.addView(directLinkRow, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams directRowLp = new LinearLayout.LayoutParams(-1, -2);
+        directRowLp.topMargin = dp(4);
+        supportCard.addView(directLinkRow, directRowLp);
 
-        // Proxy group: IP input auto-saves; generated URL updates as the IP changes.
-        LinearLayout proxyCard = new LinearLayout(this);
-        proxyCard.setOrientation(LinearLayout.VERTICAL);
-        proxyCard.setPadding(dp(12), dp(12), dp(12), dp(12));
-        proxyCard.setBackground(makeBorderBackground(0xFFF0FAF0, 0xFF62B96B, 2, 7));
-        LinearLayout.LayoutParams proxyCardLp = new LinearLayout.LayoutParams(-1, -2);
-        proxyCardLp.topMargin = dp(10);
-        root.addView(proxyCard, proxyCardLp);
-
-        TextView proxyHeading = makeText("▤  PROXY (IP Proxy hoặc Tên miền)", 14, ink);
-        proxyHeading.setTypeface(null, android.graphics.Typeface.BOLD);
-        proxyCard.addView(proxyHeading, new LinearLayout.LayoutParams(-1, -2));
-
-        TextView proxyLabel = makeText("IP PROXY", 13, ink);
+        TextView proxyLabel = makeText("IP PROXY", 12, ink);
         proxyLabel.setTypeface(null, android.graphics.Typeface.BOLD);
         LinearLayout.LayoutParams proxyLabelLp = new LinearLayout.LayoutParams(-1, -2);
-        proxyLabelLp.topMargin = dp(10);
-        proxyCard.addView(proxyLabel, proxyLabelLp);
+        proxyLabelLp.topMargin = dp(9);
+        supportCard.addView(proxyLabel, proxyLabelLp);
         proxyIpInput = createConfigInput(getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(PREF_PROXY_IP, ""), "Ví dụ: 4.254.128.3", android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        proxyCard.addView(proxyIpInput, new LinearLayout.LayoutParams(-1, dp(46)));
+        supportCard.addView(proxyIpInput, new LinearLayout.LayoutParams(-1, dp(46)));
 
-        TextView proxyLinkLabel = makeText("LINK TRUY CẬP QUA PROXY", 13, ink);
+        TextView proxyLinkLabel = makeText("LINK TRUY CẬP QUA PROXY", 12, ink);
         proxyLinkLabel.setTypeface(null, android.graphics.Typeface.BOLD);
         LinearLayout.LayoutParams proxyLinkLabelLp = new LinearLayout.LayoutParams(-1, -2);
         proxyLinkLabelLp.topMargin = dp(9);
-        proxyCard.addView(proxyLinkLabel, proxyLinkLabelLp);
-        proxyLinkView = makeText("Nhập IP Proxy để tạo link", 12, ink);
+        supportCard.addView(proxyLinkLabel, proxyLinkLabelLp);
+        proxyLinkView = makeText("Nhập IP Proxy và khởi động Gateway để tạo link", 12, ink);
         proxyLinkView.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
         proxyLinkView.setGravity(Gravity.CENTER);
         proxyLinkView.setPadding(dp(8), dp(12), dp(8), dp(12));
-        proxyLinkView.setBackground(makeBorderBackground(0xFFFFFFFF, line, 1, 4));
+        proxyLinkView.setBackground(makeBorderBackground(0xFFFFFFFF, line, 1, 5));
         LinearLayout proxyLinkRow = new LinearLayout(this);
         proxyLinkRow.setOrientation(LinearLayout.HORIZONTAL);
         proxyLinkRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -363,8 +393,8 @@ public class MainActivity extends Activity {
         proxyIconLp.leftMargin = dp(7);
         proxyLinkRow.addView(copyProxyIcon, proxyIconLp);
         LinearLayout.LayoutParams proxyLinkRowLp = new LinearLayout.LayoutParams(-1, -2);
-        proxyLinkRowLp.topMargin = dp(5);
-        proxyCard.addView(proxyLinkRow, proxyLinkRowLp);
+        proxyLinkRowLp.topMargin = dp(4);
+        supportCard.addView(proxyLinkRow, proxyLinkRowLp);
 
         proxyIpInput.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
@@ -375,39 +405,35 @@ public class MainActivity extends Activity {
             @Override public void afterTextChanged(android.text.Editable e) { }
         });
 
-        // Large bordered activity log; retains the 200-line rolling history.
-        LinearLayout logCard = panelCard(root, "NHẬT KÝ HOẠT ĐỘNG", panel, ink);
+        // Compact log viewport; the underlying log file and actions remain unchanged.
+        LinearLayout logCard = panelCard(root, "▣  NHẬT KÝ HOẠT ĐỘNG", panel, ink);
         logScroll = new ScrollView(this);
         logScroll.setFillViewport(false);
         logScroll.setVerticalScrollBarEnabled(true);
         logScroll.setHorizontalScrollBarEnabled(true);
         logScroll.setScrollbarFadingEnabled(false);
-        // Keep gestures inside the log panel from being stolen by the outer page ScrollView.
         logScroll.setNestedScrollingEnabled(false);
         logScroll.setOnTouchListener((v, event) -> {
             if (pageScroll != null) {
                 int action = event.getActionMasked();
-                if (action == android.view.MotionEvent.ACTION_DOWN ||
-                        action == android.view.MotionEvent.ACTION_MOVE) {
+                if (action == android.view.MotionEvent.ACTION_DOWN || action == android.view.MotionEvent.ACTION_MOVE) {
                     pageScroll.requestDisallowInterceptTouchEvent(true);
-                } else if (action == android.view.MotionEvent.ACTION_UP ||
-                        action == android.view.MotionEvent.ACTION_CANCEL) {
+                } else if (action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL) {
                     pageScroll.requestDisallowInterceptTouchEvent(false);
                 }
             }
             return false;
         });
-        logScroll.setBackground(makeBorderBackground(0xFFFFFFFF, ink, 1, 4));
+        logScroll.setBackground(makeBorderBackground(0xFFFFFFFF, line, 1, 5));
         logView = makeText("Log sẽ xuất hiện tại đây.", 10, ink);
         logView.setTypeface(android.graphics.Typeface.MONOSPACE);
-        // Log is read-only; copy is handled by the dedicated button. Avoid focus jumps.
         logView.setFocusable(false);
         logView.setFocusableInTouchMode(false);
         logView.setTextIsSelectable(false);
         logView.setPadding(dp(10), dp(10), dp(10), dp(10));
         logView.setBackgroundColor(0xFFFFFFFF);
         logScroll.addView(logView, new ScrollView.LayoutParams(-1, -2));
-        LinearLayout.LayoutParams logLp = new LinearLayout.LayoutParams(-1, dp(400));
+        LinearLayout.LayoutParams logLp = new LinearLayout.LayoutParams(-1, dp(145));
         logLp.topMargin = dp(4);
         logCard.addView(logScroll, logLp);
 
@@ -435,13 +461,6 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams logActionsLp = new LinearLayout.LayoutParams(-1, -2);
         logActionsLp.topMargin = dp(8);
         logCard.addView(logActions, logActionsLp);
-
-        TextView warning = makeText("LƯU Ý: Android A chuyển tiếp TCP nguyên bản. HTTPS dùng trình duyệt; Telnet dùng Telnet client; SSH dùng SSH client trên Android B.", 11, muted);
-        warning.setPadding(dp(10), dp(8), dp(10), dp(8));
-        warning.setBackground(makeBorderBackground(0xFFF7F7F7, line, 1, 4));
-        LinearLayout.LayoutParams warningLp = new LinearLayout.LayoutParams(-1, -2);
-        warningLp.topMargin = dp(8);
-        root.addView(warning, warningLp);
 
         setContentView(page);
         refreshLogView();
