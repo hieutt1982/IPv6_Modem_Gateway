@@ -185,22 +185,27 @@ public class MainActivity extends Activity {
         root.setPadding(dp(8), dp(8), dp(8), dp(12));
         page.addView(root);
 
-        // Header: classic VNPT-style wordmark, app title, version and author.
+        // Header: use the VNPT logo shown in the user's reference; no version badge.
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(10), dp(9), dp(10), dp(9));
+        header.setPadding(dp(10), dp(7), dp(10), dp(7));
         header.setBackground(makeBorderBackground(0xFFFFFFFF, line, 1, 7));
 
-        TextView brand = makeText("VNPT", 23, blue);
-        brand.setTypeface(null, android.graphics.Typeface.BOLD);
-        brand.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams brandLp = new LinearLayout.LayoutParams(dp(76), dp(58));
+        byte[] vnptLogoBytes = android.util.Base64.decode(
+                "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",
+                android.util.Base64.DEFAULT);
+        android.graphics.Bitmap vnptLogoBitmap = android.graphics.BitmapFactory.decodeByteArray(
+                vnptLogoBytes, 0, vnptLogoBytes.length);
+        android.widget.ImageView brand = new android.widget.ImageView(this);
+        brand.setImageBitmap(vnptLogoBitmap);
+        brand.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        LinearLayout.LayoutParams brandLp = new LinearLayout.LayoutParams(dp(58), dp(62));
         header.addView(brand, brandLp);
 
         View brandDivider = new View(this);
         brandDivider.setBackgroundColor(blue);
-        LinearLayout.LayoutParams dividerLp = new LinearLayout.LayoutParams(dp(2), dp(54));
+        LinearLayout.LayoutParams dividerLp = new LinearLayout.LayoutParams(dp(1), dp(54));
         dividerLp.leftMargin = dp(7);
         dividerLp.rightMargin = dp(10);
         header.addView(brandDivider, dividerLp);
@@ -208,19 +213,9 @@ public class MainActivity extends Activity {
         LinearLayout headerInfo = new LinearLayout(this);
         headerInfo.setOrientation(LinearLayout.VERTICAL);
         headerInfo.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout headerTitleRow = new LinearLayout(this);
-        headerTitleRow.setOrientation(LinearLayout.HORIZONTAL);
-        headerTitleRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = makeText("IPv6 MODEM GATEWAY", 17, ink);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
-        headerTitleRow.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView version = makeText("v4.1", 11, 0xFFFFFFFF);
-        version.setTypeface(null, android.graphics.Typeface.BOLD);
-        version.setGravity(Gravity.CENTER);
-        version.setPadding(dp(8), dp(4), dp(8), dp(4));
-        version.setBackground(makeBorderBackground(blue, blue, 1, 6));
-        headerTitleRow.addView(version);
-        headerInfo.addView(headerTitleRow, new LinearLayout.LayoutParams(-1, -2));
+        headerInfo.addView(title, new LinearLayout.LayoutParams(-1, -2));
 
         TextView subtitle = makeText("TCP TUNNEL  ·  TRUY CẬP MODEM QUA IPv6", 9, muted);
         subtitle.setTypeface(null, android.graphics.Typeface.BOLD);
