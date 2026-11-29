@@ -965,7 +965,7 @@ public class MainActivity extends Activity {
         String host = cellularIpv6.getHostAddress();
         int zone = host.indexOf('%');
         if (zone >= 0) host = host.substring(0, zone);
-        return "http://" + proxy + ":3000/control?ipv6=" + Uri.encode(host) + "&port=" + gatewayPort;
+        return "http://" + proxy + ":3000/control?ipv6=" + Uri.encode(host) + "&port=" + gatewayPort + "&protocol=" + Uri.encode(modemProtocol);
     }
 
     private void refreshProxyLink() {
