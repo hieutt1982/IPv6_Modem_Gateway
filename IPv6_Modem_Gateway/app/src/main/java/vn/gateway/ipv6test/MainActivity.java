@@ -36,6 +36,8 @@ import java.io.OutputStream;
 import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
@@ -209,7 +211,7 @@ public class MainActivity extends Activity {
         startButton.setText("▶  KHỞI ĐỘNG GATEWAY");
         startButton.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 12);
         startButton.setTextColor(ink);
-        startButton.setOnClickListener(v -> startNetworks());
+        startButton.setOnClickListener(v -> fetchGasProxyIpThenStart());
         actions.addView(startButton, new LinearLayout.LayoutParams(0, dp(48), 1));
         stopButton = new Button(this);
         stopButton.setText("■  DỪNG");
@@ -591,6 +593,83 @@ public class MainActivity extends Activity {
         if (octets[0] == 172 && octets[1] >= 16 && octets[1] <= 31) return true;
         if (octets[0] == 100 && octets[1] >= 64 && octets[1] <= 127) return true;
         return false;
+    }
+
+    // Lấy IP PROXY mới nhất từ GAS trước mỗi lần người dùng khởi động Gateway.
+    // Chỉ cập nhật ô IP PROXY; phần khởi động Gateway hiện có vẫn chạy nguyên trạng.
+    private static final String GAS_GET_IP_URL =
+            "https://script.google.com/macros/s/AKfycbwshvUKP_VaNbq0Jh19hclll5x_7aLGf9kXM0dcG7xbyP9fpod0w6BnrJ6wUr_JKzUX/exec?action=get_ip";
+
+    private void fetchGasProxyIpThenStart() {
+        if (startButton != null) startButton.setEnabled(false);
+        log("GAS_IP", "Đang lấy IP PROXY từ GAS...");
+
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                URL url = new URL(GAS_GET_IP_URL);
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setRequestMethod("GET");
+                connection.setConnectTimeout(15000);
+                connection.setReadTimeout(15000);
+                connection.setInstanceFollowRedirects(true);
+                connection.setRequestProperty("Accept", "application/json");
+
+                int responseCode = connection.getResponseCode();
+                if (responseCode < 200 || responseCode >= 300) {
+                    throw new IllegalStateException("GAS trả HTTP " + responseCode);
+                }
+
+                StringBuilder response = new StringBuilder();
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) response.append(line);
+                }
+
+                org.json.JSONObject json = new org.json.JSONObject(response.toString());
+                if (!json.optBoolean("success", false)) {
+                    throw new IllegalStateException("GAS không trả success=true");
+                }
+                String ipWan = json.optString("ip_wan", "").trim();
+                if (!isValidPublicIpv4(ipWan)) {
+                    throw new IllegalStateException("ip_wan không phải IPv4 hợp lệ: " + ipWan);
+                }
+
+                final String latestIp = ipWan;
+                runOnUiThread(() -> {
+                    if (proxyIpInput != null) proxyIpInput.setText(latestIp);
+                    log("GAS_IP", "Đã nhận IP PROXY từ GAS: " + latestIp);
+                    if (startButton != null) startButton.setEnabled(true);
+                    startNetworks();
+                });
+            } catch (Exception e) {
+                final String error = e.getMessage() == null ? e.toString() : e.getMessage();
+                runOnUiThread(() -> {
+                    log("GAS_IP_ERROR", "Không lấy được IP PROXY từ GAS: " + error);
+                    if (startButton != null) startButton.setEnabled(true);
+                    android.widget.Toast.makeText(this,
+                            "Không lấy được IP PROXY từ GAS: " + error,
+                            android.widget.Toast.LENGTH_LONG).show();
+                });
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }, "gas-ip-fetch").start();
+    }
+
+    private boolean isValidPublicIpv4(String value) {
+        if (value == null || !value.matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}")) return false;
+        String[] parts = value.split("\\.");
+        try {
+            for (String part : parts) {
+                int octet = Integer.parseInt(part);
+                if (octet < 0 || octet > 255) return false;
+            }
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
     }
 
     private void startNetworks() {
