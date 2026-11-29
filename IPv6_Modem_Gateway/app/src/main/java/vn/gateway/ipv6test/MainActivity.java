@@ -454,7 +454,27 @@ public class MainActivity extends Activity {
         logActionsLp.topMargin = dp(8);
         logCard.addView(logActions, logActionsLp);
 
+        // Chừa vùng an toàn cho status bar / navigation bar trên Android 15+
+        // (targetSdk 35 edge-to-edge), tránh nội dung bị thanh hệ thống che.
+        page.setOnApplyWindowInsetsListener((v, insets) -> {
+            int topInset;
+            int bottomInset;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                android.graphics.Insets systemBars = insets.getInsets(
+                        android.view.WindowInsets.Type.systemBars()
+                                | android.view.WindowInsets.Type.displayCutout());
+                topInset = systemBars.top;
+                bottomInset = systemBars.bottom;
+            } else {
+                topInset = insets.getSystemWindowInsetTop();
+                bottomInset = insets.getSystemWindowInsetBottom();
+            }
+            v.setPadding(0, topInset, 0, bottomInset);
+            return insets;
+        });
+
         setContentView(page);
+        page.requestApplyInsets();
         refreshLogView();
         refreshAccessLinkText();
         refreshDetails();
