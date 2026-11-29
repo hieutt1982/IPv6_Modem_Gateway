@@ -238,23 +238,30 @@ public class MainActivity extends Activity {
         telnetRadio.setId(View.generateViewId());
         telnetRadio.setText("TELNET");
         telnetRadio.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13);
+        android.widget.RadioButton sshRadio = new android.widget.RadioButton(this);
+        sshRadio.setId(View.generateViewId());
+        sshRadio.setText("SSH");
+        sshRadio.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13);
         modemProtocolGroup.addView(httpsRadio);
         modemProtocolGroup.addView(httpRadio);
         modemProtocolGroup.addView(telnetRadio);
-        httpsRadio.setChecked(!"http".equalsIgnoreCase(modemProtocol) && !"telnet".equalsIgnoreCase(modemProtocol));
+        modemProtocolGroup.addView(sshRadio);
+        httpsRadio.setChecked(!"http".equalsIgnoreCase(modemProtocol) && !"telnet".equalsIgnoreCase(modemProtocol) && !"ssh".equalsIgnoreCase(modemProtocol));
         httpRadio.setChecked("http".equalsIgnoreCase(modemProtocol));
         telnetRadio.setChecked("telnet".equalsIgnoreCase(modemProtocol));
+        sshRadio.setChecked("ssh".equalsIgnoreCase(modemProtocol));
         modemPortInput = createConfigInput(String.valueOf(modemPort), "443", android.text.InputType.TYPE_CLASS_NUMBER);
         modemProtocolGroup.setOnCheckedChangeListener((group, checkedId) -> {
             boolean telnet = checkedId == telnetRadio.getId();
+            boolean ssh = checkedId == sshRadio.getId();
             boolean http = checkedId == httpRadio.getId();
-            modemProtocol = telnet ? "telnet" : (http ? "http" : "https");
+            modemProtocol = ssh ? "ssh" : (telnet ? "telnet" : (http ? "http" : "https"));
             if (modemPortInput != null) {
                 String current = modemPortInput.getText().toString().trim();
-                if ("443".equals(current) || "80".equals(current) || "23".equals(current) || current.isEmpty()) {
-                    modemPortInput.setText(telnet ? "23" : (http ? "80" : "443"));
+                if ("443".equals(current) || "80".equals(current) || "23".equals(current) || "22".equals(current) || current.isEmpty()) {
+                    modemPortInput.setText(ssh ? "22" : (telnet ? "23" : (http ? "80" : "443")));
                 }
-                modemPortInput.setHint(telnet ? "23" : (http ? "80" : "443"));
+                modemPortInput.setHint(ssh ? "22" : (telnet ? "23" : (http ? "80" : "443")));
             }
             refreshAccessLinkText();
             refreshDetails();
@@ -427,7 +434,7 @@ public class MainActivity extends Activity {
         logActionsLp.topMargin = dp(8);
         logCard.addView(logActions, logActionsLp);
 
-        TextView warning = makeText("LƯU Ý: Android A chuyển tiếp TCP nguyên bản. HTTPS dùng trình duyệt; Telnet dùng ứng dụng Telnet client trên Android B.", 11, muted);
+        TextView warning = makeText("LƯU Ý: Android A chuyển tiếp TCP nguyên bản. HTTPS dùng trình duyệt; Telnet dùng Telnet client; SSH dùng SSH client trên Android B.", 11, muted);
         warning.setPadding(dp(10), dp(8), dp(10), dp(8));
         warning.setBackground(makeBorderBackground(0xFFF7F7F7, line, 1, 4));
         LinearLayout.LayoutParams warningLp = new LinearLayout.LayoutParams(-1, -2);
@@ -926,6 +933,10 @@ public class MainActivity extends Activity {
                 return "OK: Wi-Fi đã kết nối được HTTP modem.\\nModem response: " + first + "\\n";
             }
 
+            if ("ssh".equals(protocol)) {
+                return "OK: Đã mở kết nối TCP tới SSH modem " + modemHost + ":" + modemPort + ".\\n";
+            }
+
             return "OK: Đã mở kết nối TCP tới Telnet modem " + modemHost + ":" + modemPort + ".\\n";
         } catch (javax.net.ssl.SSLHandshakeException e) {
             logException("MODEM_TLS", e);
@@ -997,10 +1008,12 @@ public class MainActivity extends Activity {
         String host = ip.getHostAddress();
         int zone = host.indexOf('%');
         if (zone >= 0) host = host.substring(0, zone);
-        String url = "telnet".equalsIgnoreCase(modemProtocol)
-                ? "telnet [" + host + "] " + gatewayPort
-                : ("http".equalsIgnoreCase(modemProtocol) ? "http://" : "https://") +
-                        "[" + host + "]:" + gatewayPort + "/";
+        String url = "ssh".equalsIgnoreCase(modemProtocol)
+                ? "ssh -6 -p " + gatewayPort + " username@" + host
+                : ("telnet".equalsIgnoreCase(modemProtocol)
+                    ? "telnet [" + host + "] " + gatewayPort
+                    : ("http".equalsIgnoreCase(modemProtocol) ? "http://" : "https://") +
+                            "[" + host + "]:" + gatewayPort + "/");
         android.content.ClipboardManager cb = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         cb.setPrimaryClip(android.content.ClipData.newPlainText("Gateway access", url));
         log("COPY_LINK", "Đã sao chép lệnh truy cập TCP Tunnel (" + modemProtocol.toUpperCase(Locale.ROOT) + ")");
@@ -1010,10 +1023,12 @@ public class MainActivity extends Activity {
     private void refreshAccessLinkText() {
         if (accessLinkView == null) return;
         String host = cellularIpv6 == null ? "IPv6 ANDROID A" : cellularIpv6.getHostAddress();
-        String value = "telnet".equalsIgnoreCase(modemProtocol)
-                ? "telnet [" + host + "] " + gatewayPort
-                : ("http".equalsIgnoreCase(modemProtocol) ? "http://" : "https://") +
-                        "[" + host + "]:" + gatewayPort + "/";
+        String value = "ssh".equalsIgnoreCase(modemProtocol)
+                ? "ssh -6 -p " + gatewayPort + " username@" + host
+                : ("telnet".equalsIgnoreCase(modemProtocol)
+                    ? "telnet [" + host + "] " + gatewayPort
+                    : ("http".equalsIgnoreCase(modemProtocol) ? "http://" : "https://") +
+                            "[" + host + "]:" + gatewayPort + "/");
         accessLinkView.setText(value);
     }
 

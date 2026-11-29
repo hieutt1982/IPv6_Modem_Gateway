@@ -45,3 +45,13 @@ Android B truy cập modem qua IPv6 Cellular của Android A. Android A chuyển
 
 ## Build
 Mở thư mục `IPv6_Modem_Gateway` bằng Android Studio hoặc chạy workflow GitHub Actions hiện có để build `assembleDebug`.
+
+
+## SSH protocol support
+
+- Select **SSH** in the modem protocol options.
+- The default modem SSH port is **22** (editable in the modem port field).
+- Android A forwards the TCP stream unchanged; it does not terminate SSH.
+- The generated access command uses the Android A gateway/tunnel port. Replace
+  `username` with the account configured on the modem, for example:
+  `ssh -6 -p 8080 username@<ANDROID_A_IPV6>`.
